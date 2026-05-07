@@ -1,5 +1,5 @@
 --// Runtime GUI Library
---// SimpleLib
+--// Side Tabs Update
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -7,56 +7,65 @@ local UIS = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
-local SimpleLib = {}
+local Lib = {}
 
---// Create ScreenGui
+--// GUI
 local gui = Instance.new("ScreenGui")
-gui.Name = "SimpleLib"
+gui.Name = "SideTabLib"
 gui.ResetOnSpawn = false
 gui.Parent = PlayerGui
 
---// Main Window
+--// Main
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 500, 0, 350)
-main.Position = UDim2.new(0.5, -250, 0.5, -175)
-main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+main.Size = UDim2.new(0, 650, 0, 420)
+main.Position = UDim2.new(0.5, -325, 0.5, -210)
+main.BackgroundColor3 = Color3.fromRGB(20,20,20)
 main.BorderSizePixel = 0
 main.Parent = gui
 
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0,10)
-corner.Parent = main
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,12)
 
 --// Topbar
 local topbar = Instance.new("Frame")
-topbar.Size = UDim2.new(1,0,0,35)
-topbar.BackgroundColor3 = Color3.fromRGB(35,35,35)
+topbar.Size = UDim2.new(1,0,0,40)
+topbar.BackgroundColor3 = Color3.fromRGB(30,30,30)
 topbar.BorderSizePixel = 0
 topbar.Parent = main
 
-local topCorner = Instance.new("UICorner")
-topCorner.CornerRadius = UDim.new(0,10)
-topCorner.Parent = topbar
+Instance.new("UICorner", topbar).CornerRadius = UDim.new(0,12)
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1,0,1,0)
 title.BackgroundTransparency = 1
-title.Text = "SimpleLib"
-title.TextColor3 = Color3.new(1,1,1)
+title.Text = "SideTabLib"
 title.Font = Enum.Font.GothamBold
 title.TextSize = 16
+title.TextColor3 = Color3.new(1,1,1)
 title.Parent = topbar
 
---// Container
-local container = Instance.new("Frame")
-container.Size = UDim2.new(1,-20,1,-50)
-container.Position = UDim2.new(0,10,0,40)
-container.BackgroundTransparency = 1
-container.Parent = main
+--// Sidebar
+local sidebar = Instance.new("Frame")
+sidebar.Size = UDim2.new(0,70,1,-40)
+sidebar.Position = UDim2.new(0,0,0,40)
+sidebar.BackgroundColor3 = Color3.fromRGB(24,24,24)
+sidebar.BorderSizePixel = 0
+sidebar.Parent = main
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0,8)
-layout.Parent = container
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0,8)
+sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+sideLayout.Parent = sidebar
+
+local sidePadding = Instance.new("UIPadding")
+sidePadding.PaddingTop = UDim.new(0,10)
+sidePadding.Parent = sidebar
+
+--// Content Holder
+local pages = Instance.new("Frame")
+pages.Size = UDim2.new(1,-80,1,-50)
+pages.Position = UDim2.new(0,75,0,45)
+pages.BackgroundTransparency = 1
+pages.Parent = main
 
 --// Dragging
 do
@@ -92,66 +101,124 @@ do
 	end)
 end
 
---// Button
-function SimpleLib:Button(text, callback)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1,0,0,35)
-	btn.BackgroundColor3 = Color3.fromRGB(40,40,40)
-	btn.TextColor3 = Color3.new(1,1,1)
-	btn.Font = Enum.Font.Gotham
-	btn.TextSize = 14
-	btn.Text = text
-	btn.Parent = container
+local Tabs = {}
 
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0,8)
-	c.Parent = btn
+--// Create Tab
+function Lib:CreateTab(name, icon)
+	local tabButton = Instance.new("ImageButton")
+	tabButton.Size = UDim2.new(0,50,0,50)
+	tabButton.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	tabButton.Image = icon or ""
+	tabButton.Parent = sidebar
 
-	btn.MouseButton1Click:Connect(function()
-		pcall(callback)
+	Instance.new("UICorner", tabButton).CornerRadius = UDim.new(0,10)
+
+	local page = Instance.new("ScrollingFrame")
+	page.Size = UDim2.new(1,0,1,0)
+	page.CanvasSize = UDim2.new(0,0,0,0)
+	page.ScrollBarThickness = 4
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = pages
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0,8)
+	layout.Parent = page
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0,5)
+	padding.PaddingLeft = UDim.new(0,5)
+	padding.PaddingRight = UDim.new(0,5)
+	padding.Parent = page
+
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		page.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
 	end)
-end
 
---// Toggle
-function SimpleLib:Toggle(text, default, callback)
-	local enabled = default or false
+	--// Switch Tabs
+	tabButton.MouseButton1Click:Connect(function()
+		for _,v in pairs(Tabs) do
+			v.Page.Visible = false
+			v.Button.BackgroundColor3 = Color3.fromRGB(35,35,35)
+		end
 
-	local toggle = Instance.new("TextButton")
-	toggle.Size = UDim2.new(1,0,0,35)
-	toggle.BackgroundColor3 = Color3.fromRGB(40,40,40)
-	toggle.TextColor3 = Color3.new(1,1,1)
-	toggle.Font = Enum.Font.Gotham
-	toggle.TextSize = 14
-	toggle.Parent = container
+		page.Visible = true
+		tabButton.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	end)
 
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0,8)
-	c.Parent = toggle
+	table.insert(Tabs, {
+		Page = page,
+		Button = tabButton
+	})
 
-	local function update()
-		toggle.Text = text .. ": " .. (enabled and "ON" or "OFF")
+	--// Auto select first tab
+	if #Tabs == 1 then
+		page.Visible = true
+		tabButton.BackgroundColor3 = Color3.fromRGB(60,60,60)
 	end
 
-	update()
+	local Tab = {}
 
-	toggle.MouseButton1Click:Connect(function()
-		enabled = not enabled
-		update()
+	--// Button
+	function Tab:Button(text, callback)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1,-10,0,35)
+		btn.BackgroundColor3 = Color3.fromRGB(35,35,35)
+		btn.Text = text
+		btn.Font = Enum.Font.Gotham
+		btn.TextSize = 14
+		btn.TextColor3 = Color3.new(1,1,1)
+		btn.Parent = page
 
-		pcall(callback, enabled)
-	end)
+		Instance.new("UICorner", btn).CornerRadius = UDim.new(0,8)
+
+		btn.MouseButton1Click:Connect(function()
+			pcall(callback)
+		end)
+	end
+
+	--// Toggle
+	function Tab:Toggle(text, default, callback)
+		local state = default or false
+
+		local toggle = Instance.new("TextButton")
+		toggle.Size = UDim2.new(1,-10,0,35)
+		toggle.BackgroundColor3 = Color3.fromRGB(35,35,35)
+		toggle.Font = Enum.Font.Gotham
+		toggle.TextSize = 14
+		toggle.TextColor3 = Color3.new(1,1,1)
+		toggle.Parent = page
+
+		Instance.new("UICorner", toggle).CornerRadius = UDim.new(0,8)
+
+		local function refresh()
+			toggle.Text = text .. " : " .. (state and "ON" or "OFF")
+		end
+
+		refresh()
+
+		toggle.MouseButton1Click:Connect(function()
+			state = not state
+			refresh()
+
+			pcall(callback, state)
+		end)
+	end
+
+	--// Label
+	function Tab:Label(text)
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.new(1,-10,0,30)
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.Font = Enum.Font.Gotham
+		label.TextSize = 14
+		label.TextColor3 = Color3.new(1,1,1)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.Parent = page
+	end
+
+	return Tab
 end
 
---// Label
-function SimpleLib:Label(text)
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1,0,0,30)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextColor3 = Color3.new(1,1,1)
-	label.Font = Enum.Font.Gotham
-	label.TextSize = 14
-	label.Parent = container
-end
-
-return SimpleLib
+return Lib
